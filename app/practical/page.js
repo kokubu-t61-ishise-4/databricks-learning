@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { PRACTICAL_CURRICULUM } from '@/lib/examData';
+import { useAutoSync } from '@/lib/useProgress';
 
 export default function PracticalPage() {
   const [selectedTopic, setSelectedTopic] = useState(null);
@@ -19,6 +20,8 @@ export default function PracticalPage() {
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const triggerSync = useAutoSync();
 
   useEffect(() => {
     const completed = localStorage.getItem('practical_completed');
@@ -29,16 +32,22 @@ export default function PracticalPage() {
 
   const fetchContent = async (type, topicId) => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch(`/api/practical?type=${type}&topic=${topicId}`);
       const data = await res.json();
-      if (data.data) {
+      if (data.error) {
+        setError(data.error);
+      } else if (data.data) {
         if (type === 'knowledge') setKnowledge(data.data);
         if (type === 'quiz') setQuiz(data.data);
         if (type === 'notebook') setNotebook(data.data);
+      } else {
+        setError('データの取得に失敗しました');
       }
-    } catch (error) {
-      console.error(`Error fetching ${type}:`, error);
+    } catch (err) {
+      console.error(`Error fetching ${type}:`, err);
+      setError(`エラーが発生しました: ${err.message}`);
     }
     setLoading(false);
   };
@@ -52,6 +61,7 @@ export default function PracticalPage() {
     setQuizIndex(0);
     setQuizAnswer(null);
     setQuizShowResult(false);
+    setError(null);
     fetchContent('knowledge', topic.id);
   };
 
@@ -86,6 +96,7 @@ export default function PracticalPage() {
       const newCompleted = [...completedTopics, selectedTopic.id];
       setCompletedTopics(newCompleted);
       localStorage.setItem('practical_completed', JSON.stringify(newCompleted));
+      triggerSync();
     }
     setSelectedTopic(null);
   };
@@ -206,7 +217,14 @@ export default function PracticalPage() {
 
             {currentStep === 1 && (
               <div className="card">
-                {loading ? renderSkeleton() : knowledge ? (
+                {loading ? renderSkeleton() : error ? (
+                  <div className="error-message">
+                    <p style={{ color: '#dc2626', marginBottom: '1rem' }}>{error}</p>
+                    <button className="btn btn-primary" onClick={() => fetchContent('knowledge', selectedTopic.id)}>
+                      再試行
+                    </button>
+                  </div>
+                ) : knowledge ? (
                   <>
                     <h3 className="mb-2">{knowledge.title}</h3>
                     <p className="mb-3">{knowledge.overview}</p>
@@ -237,13 +255,27 @@ export default function PracticalPage() {
                       次のステップへ →
                     </button>
                   </>
-                ) : null}
+                ) : (
+                  <div className="text-center" style={{ padding: '2rem' }}>
+                    <p style={{ color: '#64748b', marginBottom: '1rem' }}>コンテンツを読み込んでいます...</p>
+                    <button className="btn btn-primary" onClick={() => fetchContent('knowledge', selectedTopic.id)}>
+                      コンテンツを生成
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
             {currentStep === 2 && (
               <div className="card">
-                {loading ? renderSkeleton() : quiz && quiz.length > 0 ? (
+                {loading ? renderSkeleton() : error ? (
+                  <div className="error-message">
+                    <p style={{ color: '#dc2626', marginBottom: '1rem' }}>{error}</p>
+                    <button className="btn btn-primary" onClick={() => fetchContent('quiz', selectedTopic.id)}>
+                      再試行
+                    </button>
+                  </div>
+                ) : quiz && quiz.length > 0 ? (
                   <>
                     <div className="flex-between mb-2">
                       <h3>理解確認クイズ</h3>
@@ -306,13 +338,27 @@ export default function PracticalPage() {
                       </div>
                     )}
                   </>
-                ) : null}
+                ) : (
+                  <div className="text-center" style={{ padding: '2rem' }}>
+                    <p style={{ color: '#64748b', marginBottom: '1rem' }}>クイズを読み込んでいます...</p>
+                    <button className="btn btn-primary" onClick={() => fetchContent('quiz', selectedTopic.id)}>
+                      クイズを生成
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
             {currentStep === 3 && (
               <div className="card">
-                {loading ? renderSkeleton() : notebook ? (
+                {loading ? renderSkeleton() : error ? (
+                  <div className="error-message">
+                    <p style={{ color: '#dc2626', marginBottom: '1rem' }}>{error}</p>
+                    <button className="btn btn-primary" onClick={() => fetchContent('notebook', selectedTopic.id)}>
+                      再試行
+                    </button>
+                  </div>
+                ) : notebook ? (
                   <>
                     <h3 className="mb-2">{notebook.title}</h3>
                     <p className="mb-3" style={{ color: '#64748b' }}>{notebook.objective}</p>
@@ -365,7 +411,14 @@ export default function PracticalPage() {
                       このトピックを完了
                     </button>
                   </>
-                ) : null}
+                ) : (
+                  <div className="text-center" style={{ padding: '2rem' }}>
+                    <p style={{ color: '#64748b', marginBottom: '1rem' }}>ノートブック実習を読み込んでいます...</p>
+                    <button className="btn btn-primary" onClick={() => fetchContent('notebook', selectedTopic.id)}>
+                      実習を生成
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </>

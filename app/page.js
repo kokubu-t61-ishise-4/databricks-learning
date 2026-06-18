@@ -36,9 +36,16 @@ export default function Home() {
         <h1 style={{ fontSize: '2.5rem', color: '#FF3621', marginBottom: '0.5rem' }}>
           Databricks Learning
         </h1>
-        <p style={{ fontSize: '1.2rem', color: '#64748b' }}>
+        <p style={{ fontSize: '1.2rem', color: '#64748b', marginBottom: '1rem' }}>
           実務スキルから資格取得まで。Databricksプロフェッショナルへの道
         </p>
+        <Link
+          href="/dashboard"
+          className="btn btn-outline"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+        >
+          学習ダッシュボード
+        </Link>
       </header>
 
       <div className="grid-3">

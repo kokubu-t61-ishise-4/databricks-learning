@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { PROFESSIONAL_DOMAINS } from '@/lib/examData';
+import { useAutoSync } from '@/lib/useProgress';
 
 const EXAM_CONFIG = {
   type: 'professional',
@@ -27,6 +28,7 @@ export default function ProfessionalPage() {
   const [examFinished, setExamFinished] = useState(false);
   const [domainStats, setDomainStats] = useState({});
   const [wrongQuestions, setWrongQuestions] = useState([]);
+  const triggerSync = useAutoSync();
 
   useEffect(() => {
     const cached = localStorage.getItem('professional_questions');
@@ -169,6 +171,11 @@ export default function ProfessionalPage() {
       newStats[question.domain].total += 1;
       if (isCorrect) {
         newStats[question.domain].correct += 1;
+        if (mode === 'review' && wrongQuestions.includes(question.id)) {
+          const newWrong = wrongQuestions.filter(id => id !== question.id);
+          setWrongQuestions(newWrong);
+          localStorage.setItem('professional_wrong', JSON.stringify(newWrong));
+        }
       } else {
         if (!wrongQuestions.includes(question.id)) {
           const newWrong = [...wrongQuestions, question.id];
@@ -178,6 +185,7 @@ export default function ProfessionalPage() {
       }
       setDomainStats(newStats);
       localStorage.setItem('professional_stats', JSON.stringify(newStats));
+      triggerSync();
     }
   };
 
@@ -537,9 +545,20 @@ export default function ProfessionalPage() {
               <p className="mb-1">問題数: {EXAM_CONFIG.totalQuestions}問</p>
               <p className="mb-1">制限時間: {EXAM_CONFIG.timeLimit / 60}分</p>
               <p className="mb-3">合格ライン: {EXAM_CONFIG.passingScore}%以上</p>
-              <button className="btn btn-success" onClick={startExam}>
-                試験を開始
-              </button>
+              {questions.length >= EXAM_CONFIG.totalQuestions ? (
+                <button className="btn btn-success" onClick={startExam}>
+                  試験を開始
+                </button>
+              ) : (
+                <div>
+                  <p className="mb-2" style={{ color: '#dc2626' }}>
+                    問題数が足りません（現在: {questions.length}問 / 必要: {EXAM_CONFIG.totalQuestions}問）
+                  </p>
+                  <button className="btn btn-success" onClick={generateQuestions}>
+                    問題を生成
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
