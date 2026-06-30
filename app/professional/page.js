@@ -131,6 +131,9 @@ export default function ProfessionalPage() {
   };
 
   const startExam = () => {
+    if (questions.length < EXAM_CONFIG.totalQuestions) {
+      return;
+    }
     setMode('exam');
     setExamStarted(true);
     setExamFinished(false);
@@ -255,12 +258,25 @@ export default function ProfessionalPage() {
   };
 
   const resetToModeSelect = () => {
+    setMode('domain');
     setSelectedDomain(null);
     setExamStarted(false);
     setExamFinished(false);
     setCurrentQuestionIndex(0);
     setAnswers({});
     setFilteredQuestions([]);
+  };
+
+  const handleModeChange = (newMode) => {
+    setMode(newMode);
+    setSelectedDomain(null);
+    setExamStarted(false);
+    setExamFinished(false);
+    setCurrentQuestionIndex(0);
+    setAnswers({});
+    setFilteredQuestions([]);
+    setSelectedAnswer(null);
+    setShowResult(false);
   };
 
   if (loading) {
@@ -469,23 +485,46 @@ export default function ProfessionalPage() {
       <div className="tabs">
         <button
           className={`tab ${mode === 'domain' ? 'active' : ''}`}
-          onClick={() => setMode('domain')}
+          onClick={() => handleModeChange('domain')}
         >
           分野別練習
         </button>
         <button
           className={`tab ${mode === 'exam' ? 'active' : ''}`}
-          onClick={() => setMode('exam')}
+          onClick={() => handleModeChange('exam')}
         >
           模擬試験
         </button>
         <button
           className={`tab ${mode === 'review' ? 'active' : ''}`}
-          onClick={() => setMode('review')}
+          onClick={() => handleModeChange('review')}
         >
           弱点復習
         </button>
       </div>
+
+      {questions.length >= EXAM_CONFIG.totalQuestions ? (
+        <div className="card mb-3" style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+          <p style={{ margin: 0, color: '#166534' }}>
+            準備完了です。各タブから学習を始められます。
+          </p>
+        </div>
+      ) : (
+        <div className="card mb-3" style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+          <h4 style={{ marginBottom: '0.75rem', color: '#166534' }}>ご利用の流れ</h4>
+          {questions.length === 0 ? (
+            <ol style={{ margin: 0, paddingLeft: '1.25rem', color: '#475569', lineHeight: '1.8' }}>
+              <li>まず「分野別練習」タブで「問題を生成」を押してください（全分野の問題をまとめて生成します。約3〜4分かかります）</li>
+              <li>生成が完了すると「模擬試験」「弱点復習」でも同じ問題が使えるようになります</li>
+              <li>「模擬試験」タブでは生成済みの問題数が{EXAM_CONFIG.totalQuestions}問以上になると「試験を開始」ボタンが表示されます</li>
+            </ol>
+          ) : (
+            <p style={{ margin: 0, color: '#475569', lineHeight: '1.8' }}>
+              現在{questions.length}問が生成済みです。模擬試験には{EXAM_CONFIG.totalQuestions}問必要なので、「問題を更新」ボタンを押して問題を生成し直してください。
+            </p>
+          )}
+        </div>
+      )}
 
       {questions.length === 0 ? (
         <div className="card text-center">
@@ -551,8 +590,11 @@ export default function ProfessionalPage() {
                 </button>
               ) : (
                 <div>
-                  <p className="mb-2" style={{ color: '#dc2626' }}>
-                    問題数が足りません（現在: {questions.length}問 / 必要: {EXAM_CONFIG.totalQuestions}問）
+                  <p className="mb-1" style={{ color: '#475569' }}>
+                    模擬試験には{EXAM_CONFIG.totalQuestions}問の問題が必要です。
+                  </p>
+                  <p className="mb-2" style={{ color: '#64748b' }}>
+                    現在{questions.length}問が生成済みです。下のボタンを押して問題を生成してください。
                   </p>
                   <button className="btn btn-success" onClick={generateQuestions}>
                     問題を生成
@@ -565,15 +607,21 @@ export default function ProfessionalPage() {
           {mode === 'review' && (
             <div className="card text-center">
               <h3 className="mb-2">弱点復習</h3>
-              <p className="mb-3">
-                {wrongQuestions.length > 0
-                  ? `${wrongQuestions.length}問の間違えた問題があります`
-                  : '間違えた問題がありません'}
-              </p>
-              {wrongQuestions.length > 0 && (
-                <button className="btn btn-success" onClick={startReview}>
-                  復習を開始
-                </button>
+              {questions.length === 0 ? (
+                <p className="mb-3" style={{ color: '#64748b' }}>
+                  まず「分野別練習」タブで問題を生成してください。
+                </p>
+              ) : wrongQuestions.length > 0 ? (
+                <>
+                  <p className="mb-3">{wrongQuestions.length}問の間違えた問題があります</p>
+                  <button className="btn btn-success" onClick={startReview}>
+                    復習を開始
+                  </button>
+                </>
+              ) : (
+                <p className="mb-3" style={{ color: '#64748b' }}>
+                  間違えた問題がありません。分野別練習や模擬試験を解いてみましょう。
+                </p>
               )}
             </div>
           )}
